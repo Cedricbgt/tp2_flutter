@@ -24,25 +24,25 @@ Application Flutter d'inscription à des activités (TP2 MIAGE – Développemen
 
 Quand une image est choisie, la catégorie (Sport, Shopping, Culture, Cuisine,
 Nature, Musique, Bien-être, Autre) est détectée automatiquement et n'est pas
-modifiable. La classification est **hybride** :
+modifiable.
 
-1. **Modèle local – Google ML Kit Image Labeling** (Android/iOS) : le modèle
-   tourne sur le téléphone, sans réseau ni quota. Il renvoie des étiquettes
-   (« Pizza », « Guitar », « Mountain »…) qu'une table de correspondance
-   convertit en catégorie (`lib/services/local_category_classifier.dart`).
-   Les confiances sont additionnées par catégorie ; la meilleure est retenue
-   si son score atteint 0,6.
-2. **Gemini (Firebase AI Logic)** en secours, si le modèle local n'est pas assez
-   sûr (scènes abstraites : musée, spa…). La réponse est contrainte par un
-   schéma JSON pour ne renvoyer qu'une catégorie connue
-   (`lib/services/category_classifier.dart`). Sur le web, seul Gemini est utilisé.
+La détection utilise **Google ML Kit Image Labeling**, un modèle qui tourne
+directement sur le téléphone : pas de réseau, pas de clé ni de quota, réponse
+instantanée.
 
-Les deux implémentent l'interface `CategoryClassifier`, ce qui permet de les
-combiner (`HybridCategoryClassifier`) et de les remplacer par un faux dans les
-tests.
+1. ML Kit renvoie des étiquettes avec un score de confiance
+   (ex. pour une pizza : « Pizza 0.94, Food 0.94, Cuisine 0.88, Bread 0.77… »).
+2. Une table de correspondance (`labelCategories` dans
+   `lib/services/mlkit_category_classifier.dart`) associe chaque étiquette
+   connue à une catégorie.
+3. Les scores sont additionnés par catégorie ; la meilleure est retenue si son
+   score atteint 0,6, sinon la catégorie est « Autre ».
 
-Firebase AI Logic est protégé par **App Check** (fournisseur debug en mode
-debug, Play Integrity en release).
+La classification passe par l'interface `CategoryClassifier`, remplacée par un
+faux dans les tests de widgets. La logique de correspondance est testée dans
+`test/mlkit_category_classifier_test.dart`.
+
+ML Kit ne fonctionne que sur Android et iOS.
 
 ### Images utilisées pour tester l'IA
 
@@ -56,11 +56,6 @@ debug, Play Integrity en release).
 flutter pub get
 flutter run
 ```
-
-En mode debug, l'appli affiche dans les logs un jeton App Check
-(`Firebase App Check debug token: …`) à enregistrer dans la console Firebase
-(App Check → Applications → Gérer les jetons de débogage) pour que Gemini
-réponde.
 
 ## Tests
 

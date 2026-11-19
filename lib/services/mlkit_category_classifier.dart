@@ -83,13 +83,14 @@ String? categoryFromLabels(
   return best.value >= minScore ? best.key : null;
 }
 
-/// Classification locale, sur le téléphone, avec le modèle de base de
-/// Google ML Kit : pas de réseau ni de quota, mais il ne reconnaît que des
-/// objets (pas des scènes), donc il est moins fin que Gemini.
+/// Classification sur le téléphone avec le modèle de base de Google ML Kit
+/// (Image Labeling) : pas de réseau, pas de quota, réponse instantanée.
+/// Le modèle renvoie des étiquettes (« Pizza », « Guitar »…) que
+/// [labelCategories] convertit en catégorie ; « Autre » si rien n'est sûr.
 ///
 /// Fonctionne uniquement sur Android et iOS.
-class LocalCategoryClassifier implements CategoryClassifier {
-  LocalCategoryClassifier({this.minScore = 0.6});
+class MlKitCategoryClassifier implements CategoryClassifier {
+  MlKitCategoryClassifier({this.minScore = 0.6});
 
   /// Score minimal (somme des confiances) pour accepter une catégorie.
   final double minScore;
@@ -97,8 +98,8 @@ class LocalCategoryClassifier implements CategoryClassifier {
     options: ImageLabelerOptions(confidenceThreshold: 0.4),
   );
 
-  /// Retourne la catégorie détectée, ou `null` si le modèle n'est pas sûr.
-  Future<String?> tryClassify(Uint8List imageBytes, String mimeType) async {
+  @override
+  Future<String> classify(Uint8List imageBytes, String mimeType) async {
     // ML Kit lit un fichier : on écrit l'image dans le dossier temporaire.
     final dir = await getTemporaryDirectory();
     final extension = mimeType.split('/').last;
@@ -110,41 +111,13 @@ class LocalCategoryClassifier implements CategoryClassifier {
       'Étiquettes ML Kit : '
       '${labels.map((l) => '${l.label} ${l.confidence.toStringAsFixed(2)}').join(', ')}',
     );
-    return categoryFromLabels(
+    final category = categoryFromLabels(
       labels.map((l) => (label: l.label, confidence: l.confidence)),
       minScore: minScore,
     );
+    debugPrint('Catégorie détectée : ${category ?? 'Autre'}');
+    return category ?? 'Autre';
   }
-
-  @override
-  Future<String> classify(Uint8List imageBytes, String mimeType) async =>
-      await tryClassify(imageBytes, mimeType) ?? 'Autre';
 
   Future<void> close() => _labeler.close();
-}
-
-/// Essaie d'abord le modèle local (instantané, hors ligne) et ne fait appel
-/// à Gemini que si le modèle local n'est pas assez sûr de lui.
-class HybridCategoryClassifier implements CategoryClassifier {
-  HybridCategoryClassifier({required this.local, required this.remote});
-
-  final LocalCategoryClassifier local;
-  final CategoryClassifier remote;
-
-  @override
-  Future<String> classify(Uint8List imageBytes, String mimeType) async {
-    String? localCategory;
-    try {
-      localCategory = await local.tryClassify(imageBytes, mimeType);
-    } catch (e) {
-      debugPrint('Échec de la classification locale : $e');
-    }
-    if (localCategory != null) {
-      debugPrint('Catégorie trouvée en local : $localCategory');
-      return localCategory;
-    }
-
-    debugPrint('Modèle local pas assez sûr, appel de Gemini');
-    return remote.classify(imageBytes, mimeType);
-  }
 }

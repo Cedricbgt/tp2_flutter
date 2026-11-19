@@ -119,8 +119,6 @@ class _AddActivityPageState extends State<AddActivityPage> {
         image.bytes,
         image.mimeType,
       );
-    } on ClassifierBusyException {
-      error = "L'IA est très sollicitée, réessaie dans une minute";
     } catch (e) {
       debugPrint('Erreur de classification IA : $e');
       error = "Échec de l'analyse";

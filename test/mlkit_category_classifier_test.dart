@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miaged/models/activity_category.dart';
-import 'package:miaged/services/local_category_classifier.dart';
+import 'package:miaged/services/mlkit_category_classifier.dart';
 
 ({String label, double confidence}) l(String label, double confidence) =>
     (label: label, confidence: confidence);

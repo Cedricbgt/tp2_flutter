@@ -62,19 +62,16 @@ class FakeActivityService implements ActivityService {
   Future<void> addActivity(Activity activity) async => added.add(activity);
 }
 
-/// IA simulée : renvoie [category], échoue si elle vaut `null`,
-/// ou simule un quota atteint si [busy].
+/// IA simulée : renvoie [category], échoue si elle vaut `null`.
 class FakeClassifier implements CategoryClassifier {
-  FakeClassifier([this.category = 'Sport', this.busy = false]);
+  FakeClassifier([this.category = 'Sport']);
 
   final String? category;
-  final bool busy;
   int calls = 0;
 
   @override
   Future<String> classify(Uint8List imageBytes, String mimeType) async {
     calls++;
-    if (busy) throw const ClassifierBusyException();
     final category = this.category;
     if (category == null) throw Exception('IA indisponible');
     return category;
@@ -602,15 +599,5 @@ void main() {
         expect(activities.added, isEmpty);
       },
     );
-
-    testWidgets('Quota IA atteint : message dédié', (tester) async {
-      await pumpAdd(tester, classifier: FakeClassifier('Sport', true));
-
-      await tester.tap(find.text('Ajouter une photo'));
-      await tester.pumpAndSettle();
-
-      expect(detectedCategory(tester), contains('réessaie dans une minute'));
-      expect(find.byTooltip("Relancer l'analyse"), findsOneWidget);
-    });
   });
 }
