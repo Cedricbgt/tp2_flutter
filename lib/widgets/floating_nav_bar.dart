@@ -9,7 +9,8 @@ class FloatingNavItem {
   final String label;
 }
 
-/// Barre de navigation flottante en forme de pilule noire.
+/// [BottomNavigationBar] présentée comme une pilule noire flottante.
+/// L'entrée sélectionnée (icône et texte) est de couleur différente.
 /// À utiliser avec `extendBody: true` sur le Scaffold.
 class FloatingNavBar extends StatelessWidget {
   const FloatingNavBar({
@@ -19,7 +20,7 @@ class FloatingNavBar extends StatelessWidget {
     required this.onTap,
   });
 
-  static const height = 68.0;
+  static const height = 72.0;
   static const bottomMargin = 24.0;
 
   /// Espace à réserver en bas des contenus défilants.
@@ -31,31 +32,39 @@ class FloatingNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final labelStyle = Theme.of(context).textTheme.labelMedium;
+
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, bottomMargin),
-        child: Container(
-          height: height,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: const ShapeDecoration(
-            color: AppColors.ink,
-            shape: StadiumBorder(),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // Flexible : sur un écran étroit, les libellés se tronquent
-              // au lieu de déborder.
-              for (var i = 0; i < items.length; i++)
-                Flexible(
-                  child: _NavButton(
-                    item: items[i],
-                    selected: i == currentIndex,
-                    onTap: () => onTap(i),
+        child: ClipPath(
+          clipper: const ShapeBorderClipper(shape: StadiumBorder()),
+          child: SizedBox(
+            height: height,
+            child: BottomNavigationBar(
+              currentIndex: currentIndex,
+              onTap: onTap,
+              type: BottomNavigationBarType.fixed,
+              backgroundColor: AppColors.ink,
+              elevation: 0,
+              selectedItemColor: AppColors.accent,
+              unselectedItemColor: AppColors.textOnDark,
+              selectedLabelStyle: labelStyle?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+              unselectedLabelStyle: labelStyle?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+              items: [
+                for (final item in items)
+                  BottomNavigationBarItem(
+                    icon: _NavIcon(icon: item.icon, selected: false),
+                    activeIcon: _NavIcon(icon: item.icon, selected: true),
+                    label: item.label,
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -63,59 +72,27 @@ class FloatingNavBar extends StatelessWidget {
   }
 }
 
-class _NavButton extends StatelessWidget {
-  const _NavButton({
-    required this.item,
-    required this.selected,
-    required this.onTap,
-  });
+/// Icône d'une entrée ; sélectionnée, elle est posée sur une pastille verte.
+class _NavIcon extends StatelessWidget {
+  const _NavIcon({required this.icon, required this.selected});
 
-  final FloatingNavItem item;
+  final IconData icon;
   final bool selected;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.ink : AppColors.textOnDark;
-    final textStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
-      color: color,
-      fontSize: selected ? 14 : 13,
-      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-    );
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: item.label,
-      excludeSemantics: true,
-      child: Material(
+    return Container(
+      width: 56,
+      height: 30,
+      margin: const EdgeInsets.only(bottom: 2),
+      decoration: ShapeDecoration(
         color: selected ? AppColors.accent : Colors.transparent,
         shape: const StadiumBorder(),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: Container(
-            height: 52,
-            constraints: const BoxConstraints(minWidth: 52),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(item.icon, color: color, size: 20),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    item.label,
-                    style: textStyle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      ),
+      child: Icon(
+        icon,
+        size: 20,
+        color: selected ? AppColors.ink : AppColors.textOnDark,
       ),
     );
   }

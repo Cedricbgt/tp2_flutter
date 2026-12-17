@@ -19,7 +19,6 @@ import 'package:miaged/services/category_classifier.dart';
 import 'package:miaged/services/user_service.dart';
 import 'package:miaged/widgets/activity_image.dart';
 import 'package:miaged/widgets/cart_item.dart';
-import 'package:miaged/widgets/floating_nav_bar.dart';
 import 'package:provider/provider.dart';
 
 class FakeAuthService implements AuthService {
@@ -231,9 +230,12 @@ void main() {
       await pumpApp(tester, const HomePage(user: user1));
       await tester.pumpAndSettle();
 
-      final bar = tester.widget<FloatingNavBar>(find.byType(FloatingNavBar));
+      final bar = tester.widget<BottomNavigationBar>(
+        find.byType(BottomNavigationBar),
+      );
       expect(bar.items.map((i) => i.label), ['Activités', 'Panier', 'Profil']);
       expect(bar.currentIndex, 0);
+      expect(bar.selectedItemColor, isNot(bar.unselectedItemColor));
     });
 
     testWidgets('Affiche titre, lieu et prix de chaque activité', (
